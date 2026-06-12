@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>课堂专注度分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        
+        .preview-card {
+            grid-column: 1;
+            grid-row: 1 / span 2;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .upload-section {
+            text-align: center;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .file-info {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .preview-section {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+        }
+        
+        #result-image, #result-video {
+            max-width: 100%;
+            max-height: 550px;
+            width: auto;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            object-fit: contain;
+        }
+        
+        .controls {
+            margin-top: 20px;
+        }
+        
+        .control-btn {
+            padding: 12px 30px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn-primary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .control-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
+        }
+        
+        .control-btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .control-btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .loading {
+            display: none;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .result-section {
+            text-align: center;
+        }
+        
+        .result-card {
+            display: inline-block;
+            padding: 20px 40px;
+            margin: 10px;
+            background: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        
+        .result-card.engaged {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .result-card.warning {
+            background: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+        }
+        
+        .result-card.neutral {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .result-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .result-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .behavior-distribution {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .behavior-tag {
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .behavior-tag.normal {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .behavior-tag.phone {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .behavior-tag.writing {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .behavior-tag.resting {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .behavior-tag.sleeping {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .summary-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .summary-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .summary-text {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .student-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .student-table th, .student-table td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .student-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .student-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-focus {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .status-unfocus {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .status-unknown {
+            color: #ffc107;
+            font-weight: 600;
+        }
+        
+        .download-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .ai-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .ai-section h4 {
+            font-size: 1rem;
+            margin: 10px 0;
+        }
+        
+        .ai-section input[type="text"] {
+            flex: 1;
+        }
+        
+        .ai功能-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .ai-section .control-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 课堂专注度分析系统</h1>
+            <p>支持图片、短视频、长视频分析 | 多行为识别</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="card preview-card">
+                <div class="card-title">🎬 实时监测</div>
+                <div class="preview-section">
+                    <img id="result-image" style="display:none;">
+                    <img id="result-video" style="display:none;">
+                    <div class="controls" id="controls" style="display:none;">
+                        <button class="control-btn control-btn-primary" onclick="togglePause()">
+                            ⏸️ 暂停
+                        </button>
+                        <button class="control-btn control-btn-secondary" onclick="resetAnalysis()">
+                            🔄 重置
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">📤 文件上传</div>
+                <div class="upload-section">
+                    <label for="file-input" class="upload-btn">
+                        📁 选择文件
+                    </label>
+                    <input type="file" id="file-input" accept="image/*,video/*">
+                    <div class="file-info" id="file-info">支持: JPG, PNG, MP4, AVI, MOV</div>
+                    <div class="loading" id="loading">
+                        ⏳ 处理中，请稍候...
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">📊 实时数据</div>
+                <div class="result-section">
+                    <div class="result-card engaged" id="engagement-card">
+                        <div class="result-label">专注度</div>
+                        <div class="result-value" id="engagement-value">--</div>
+                    </div>
+                    <div class="result-card neutral" id="behavior-card">
+                        <div class="result-label">需要提醒</div>
+                        <div class="result-value" id="behavior-value">--</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">📈 分析结果</div>
+                <div class="result-section">
+                    <div class="chart-container">
+                        <canvas id="focusChart"></canvas>
+                    </div>
+                    <div class="behavior-distribution" id="behavior-dist"></div>
+                    <div class="summary-box">
+                        <div class="summary-title">📝 分析总结</div>
+                        <div class="summary-text" id="summary-text">等待分析...</div>
+                    </div>
+                    <div id="student-details-container" style="display:none;">
+                        <h4 style="margin-top: 20px; margin-bottom: 10px; color: #333;">👥 学生监测详情</h4>
+                        <table class="student-table">
+                            <thead>
+                                <tr>
+                                    <th>学生ID</th>
+                                    <th>行为</th>
+                                    <th>状态</th>
+                                    <th>专注度</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-details-body">
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="download-btn" onclick="downloadResults()" style="display:none;" id="download-btn">
+                        📥 下载报告
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🤖 AI 智能分析</div>
+                <div class="ai-section">
+                    <div id="ai-status" style="margin-bottom: 15px; padding: 10px; border-radius: 8px; background: #f0f0f0;">
+                        <span id="status-text">检查AI状态中...</span>
+                    </div>
+                    
+                    <div class="ai功能-section">
+                        <h4 style="margin: 15px 0 10px 0; color: #333;">🔧 AI服务配置</h4>
+                        <div id="ai-provider-selector">
+                            <select id="provider-select" onchange="onProviderChange()" style="width: 100%; padding: 8px; border-radius: 8px; margin-bottom: 10px;">
+                                <option value="">选择AI服务</option>
+                            </select>
+                            <div id="provider-config" style="display: none; background: #fff; padding: 10px; border-radius: 8px;">
+                            </div>
+                            <button class="control-btn" onclick="saveProviderConfig()" style="width: 100%; margin-top: 10px;">
+                                ✅ 保存配置
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="ai功能-section">
+                        <h4 style="margin: 15px 0 10px 0; color: #333;">📊 AI分析报告</h4>
+                        <button class="control-btn control-btn-primary" onclick="generateAiReport()" id="ai-report-btn" style="margin-bottom: 10px;">
+                            🤖 生成AI分析报告
+                        </button>
+                        <div id="ai-report-content" style="background: #f8f9fa; padding: 15px; border-radius: 8px; min-height: 100px; white-space: pre-wrap; line-height: 1.6; max-height: 300px; overflow-y: auto;">
+                            等待生成AI报告...
+                        </div>
+                    </div>
+                    
+                    <div class="ai功能-section">
+                        <h4 style="margin: 15px 0 10px 0; color: #333;">💡 实时AI建议</h4>
+                        <div id="ai-suggestion-content" style="background: #fff3cd; padding: 15px; border-radius: 8px; min-height: 60px; white-space: pre-wrap; line-height: 1.6;">
+                            等待分析...
+                        </div>
+                    </div>
+                    
+                    <div class="ai功能-section">
+                        <h4 style="margin: 15px 0 10px 0; color: #333;">💬 智能问答</h4>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="ai-query-input" placeholder="输入您的问题，例如：有多少学生不专注？" style="flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            <button class="control-btn control-btn-primary" onclick="sendAiQuery()" style="padding: 10px 20px;">
+                                提问
+                            </button>
+                        </div>
+                        <div id="ai-query-response" style="background: #e7f5ff; padding: 15px; border-radius: 8px; min-height: 60px; margin-top: 10px; white-space: pre-wrap; line-height: 1.6;">
+                            等待您的提问...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let chart = null;
+        let updateInterval = null;
+        let isPaused = false;
+        
+        function initChart() {
+            const ctx = document.getElementById('focusChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '专注度',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 1,
+                            title: {
+                                display: true,
+                                text: '专注度'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '时间'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateChart(scores) {
+            if (!chart) return;
+            
+            chart.data.labels = scores.map((_, i) => i);
+            chart.data.datasets[0].data = scores;
+            chart.update();
+        }
+        
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            document.getElementById('file-info').textContent = `已选择: ${file.name}`;
+            uploadFile(file);
+        });
+        
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result-image').style.display = 'none';
+            document.getElementById('result-video').style.display = 'none';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('download-btn').style.display = 'none';
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.type === 'image') {
+                    document.getElementById('loading').classList.remove('show');
+                    displayImageResult(data.result);
+                } else if (data.type === 'video') {
+                    document.getElementById('loading').classList.remove('show');
+                    displayVideo(data.version);
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                alert('上传失败: ' + error.message);
+            }
+        }
+        
+        function displayImageResult(result) {
+            const img = document.getElementById('result-image');
+            if (result.annotated_path) {
+                img.src = result.annotated_path + '?t=' + Date.now();
+            } else {
+                const lastFile = document.querySelector('input[type="file"]').files[0];
+                img.src = URL.createObjectURL(lastFile);
+            }
+            img.style.display = 'block';
+            
+            updateEngagement(result.engagement_score);
+            updateBehavior(result.behavior);
+            updateSummary(result);
+            
+            document.getElementById('download-btn').style.display = 'block';
+        }
+        
+        function displayVideo(version) {
+            const video = document.getElementById('result-video');
+            video.src = '/video_feed?v=' + (version || Date.now());
+            video.style.display = 'block';
+            document.getElementById('controls').style.display = 'block';
+            document.getElementById('download-btn').style.display = 'block';
+            
+            startDataUpdate();
+        }
+        
+        function startDataUpdate() {
+            if (updateInterval) clearInterval(updateInterval);
+            
+            updateInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/engagement_data');
+                    const data = await response.json();
+                    
+                    if (data.scores.length > 0) {
+                        const lastScore = data.scores[data.scores.length - 1];
+                        const lastBehavior = data.behaviors[data.behaviors.length - 1];
+                        
+                        updateEngagement(lastScore);
+                        updateBehavior(translateBehavior(lastBehavior));
+                        updateChart(data.scores);
+                    }
+                    
+                    const resultResponse = await fetch('/analysis_results');
+                    const resultData = await resultResponse.json();
+                    updateBehaviorDistribution(resultData.behavior_distribution);
+                    updateSummary(resultData);
+                    
+                    const studentResponse = await fetch('/student_details');
+                    const studentData = await studentResponse.json();
+                    updateStudentDetails(studentData);
+                } catch (error) {
+                    console.error('更新数据失败:', error);
+                }
+            }, 500);
+        }
+        
+        function updateStudentDetails(students) {
+            const container = document.getElementById('student-details-container');
+            const tbody = document.getElementById('student-details-body');
+            
+            if (students && students.length > 0) {
+                container.style.display = 'block';
+                tbody.innerHTML = '';
+                
+                students.forEach(student => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${student.id}</td>
+                        <td>${student.behavior}</td>
+                        <td><span class="status-${student.status === '专注' ? 'focus' : student.status === '不专注' ? 'unfocus' : 'unknown'}">${student.status}</span></td>
+                        <td>${student.score}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } else {
+                container.style.display = 'none';
+            }
+        }
+        
+        function updateEngagement(score) {
+            const element = document.getElementById('engagement-value');
+            const card = document.getElementById('engagement-card');
+            
+            element.textContent = score.toFixed(2);
+            
+            card.className = 'result-card ' + (score >= 0.8 ? 'engaged' : score >= 0.5 ? 'neutral' : 'warning');
+        }
+        
+        function updateBehavior(behavior) {
+            const needReminder = (behavior === '玩手机' || behavior === '睡觉' || behavior === '休息') ? '需要' : '不需要';
+            document.getElementById('behavior-value').textContent = needReminder;
+            
+            const card = document.getElementById('behavior-card');
+            if (needReminder === '需要') {
+                card.className = 'result-card warning';
+            } else {
+                card.className = 'result-card engaged';
+            }
+        }
+        
+        function updateBehaviorDistribution(distribution) {
+            const container = document.getElementById('behavior-dist');
+            container.innerHTML = '';
+            
+            const behaviorMap = {
+                'neutral': { label: '正常', class: 'normal' },
+                'using_phone': { label: '玩手机', class: 'phone' },
+                'writing': { label: '书写', class: 'writing' },
+                'resting': { label: '休息', class: 'resting' },
+                'sleeping': { label: '睡觉', class: 'sleeping' },
+                'talking': { label: '交谈', class: 'normal' },
+                'standing': { label: '站立', class: 'normal' },
+                'standing_answer': { label: '回答问题', class: 'normal' },
+                'head_down': { label: '低头', class: 'resting' },
+                'looking_away': { label: '走神', class: 'phone' },
+                'alert': { label: '专注', class: 'normal' }
+            };
+            
+            let total = 0;
+            for (const key in distribution) {
+                total += distribution[key];
+            }
+            
+            for (const key in distribution) {
+                const item = behaviorMap[key];
+                if (item) {
+                    const percentage = total > 0 ? ((distribution[key] / total) * 100).toFixed(1) : 0;
+                    const tag = document.createElement('div');
+                    tag.className = `behavior-tag ${item.class}`;
+                    tag.textContent = `${item.label}: ${percentage}% (${distribution[key]}帧)`;
+                    container.appendChild(tag);
+                }
+            }
+        }
+        
+        function updateSummary(data) {
+            let summary = '';
+            
+            if (data.analysis_summary) {
+                summary = data.analysis_summary;
+            } else if (data.engagement_score !== undefined) {
+                summary = `专注度: ${data.engagement_score.toFixed(2)} | 行为: ${data.behavior}`;
+            }
+            
+            document.getElementById('summary-text').textContent = summary;
+        }
+        
+        function translateBehavior(behavior) {
+            const map = {
+                'neutral': '正常',
+                'using_phone': '玩手机',
+                'writing': '书写',
+                'resting': '休息',
+                'sleeping': '睡觉',
+                'talking': '交谈',
+                'standing': '站立',
+                'standing_answer': '回答问题',
+                'head_down': '低头',
+                'looking_away': '走神',
+                'alert': '专注',
+                'unknown': '未知'
+            };
+            return map[behavior] || behavior;
+        }
+        
+        async function togglePause() {
+            const response = await fetch('/toggle_pause', { method: 'POST' });
+            const data = await response.json();
+            
+            isPaused = data.paused;
+            const btn = document.querySelector('.control-btn-primary');
+            btn.innerHTML = isPaused ? '▶️ 继续' : '⏸️ 暂停';
+        }
+        
+        function resetAnalysis() {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+            
+            document.getElementById('result-image').style.display = 'none';
+            document.getElementById('result-video').style.display = 'none';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('download-btn').style.display = 'none';
+            document.getElementById('engagement-value').textContent = '--';
+            document.getElementById('behavior-value').textContent = '--';
+            document.getElementById('behavior-dist').innerHTML = '';
+            document.getElementById('summary-text').textContent = '等待分析...';
+            document.getElementById('file-info').textContent = '支持: JPG, PNG, MP4, AVI, MOV';
+            
+            if (chart) {
+                chart.data.labels = [];
+                chart.data.datasets[0].data = [];
+                chart.update();
+            }
+            
+            document.querySelector('input[type="file"]').value = '';
+        }
+        
+        async function downloadResults() {
+            try {
+                const response = await fetch('/analysis_results');
+                const data = await response.json();
+                
+                let csvContent = '\uFEFF';
+                
+                csvContent += '课堂专注度分析报告\n\n';
+                
+                csvContent += '分析日期,' + data['📅 分析日期'] + '\n\n';
+                
+                if (data['📊 分析概况']) {
+                    csvContent += '分析概况\n';
+                    csvContent += '指标,数值\n';
+                    csvContent += '监测时长,' + data['📊 分析概况']['监测时长'] + '\n';
+                    csvContent += '平均专注度,' + data['📊 分析概况']['平均专注度'] + '\n';
+                    csvContent += '专注等级,' + data['📊 分析概况']['专注等级'] + '\n';
+                    csvContent += '整体评价,' + data['📊 分析概况']['整体评价'] + '\n\n';
+                }
+                
+                if (data['👥 学生行为统计'] && data['👥 学生行为统计'].length > 0) {
+                    csvContent += '学生行为统计\n';
+                    csvContent += '行为,次数,占比\n';
+                    data['👥 学生行为统计'].forEach(item => {
+                        csvContent += item['行为'] + ',' + item['次数'] + ',' + item['占比'] + '\n';
+                    });
+                    csvContent += '\n';
+                }
+                
+                if (data['⚠️ 需要关注']) {
+                    csvContent += '需要关注\n';
+                    csvContent += '指标,数值\n';
+                    csvContent += '需提醒次数,' + data['⚠️ 需要关注']['需提醒次数'] + '\n';
+                    csvContent += '提醒占比,' + data['⚠️ 需要关注']['提醒占比'] + '\n\n';
+                }
+                
+                if (data['👤 学生个人统计'] && data['👤 学生个人统计'].length > 0) {
+                    csvContent += '学生个人统计\n';
+                    csvContent += '学生ID,监测次数,专注次数,专注占比,不专注次数,不专注占比\n';
+                    data['👤 学生个人统计'].forEach(item => {
+                        csvContent += item['学生ID'] + ',' + item['监测次数'] + ',' + item['专注次数'] + ',' + item['专注占比'] + ',' + item['不专注次数'] + ',' + item['不专注占比'] + '\n';
+                    });
+                    csvContent += '\n';
+                }
+                
+                if (data['📝 详细监测记录'] && data['📝 详细监测记录'].length > 0) {
+                    csvContent += '详细监测记录\n';
+                    csvContent += '帧序号,学生ID,行为,行为描述,状态,专注度分数\n';
+                    data['📝 详细监测记录'].forEach(item => {
+                        csvContent += item['frame_index'] + ',' + item['student_id'] + ',' + item['behavior'] + ',' + item['behavior_text'] + ',' + item['status'] + ',' + item['score'] + '\n';
+                    });
+                    csvContent += '\n';
+                }
+                
+                if (data['�💡 建议'] && data['💡 建议'].length > 0) {
+                    csvContent += '建议\n';
+                    data['💡 建议'].forEach((suggestion, index) => {
+                        csvContent += (index + 1) + ',' + suggestion + '\n';
+                    });
+                    csvContent += '\n';
+                }
+                
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `课堂专注度分析报告_${Date.now()}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                alert('下载失败: ' + error.message);
+            }
+        }
+        
+        async function loadAIProviders() {
+            try {
+                const response = await fetch('/ai_providers');
+                const providers = await response.json();
+                const select = document.getElementById('provider-select');
+                
+                providers.forEach(provider => {
+                    const option = document.createElement('option');
+                    option.value = provider.key;
+                    option.textContent = provider.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Failed to load providers:', error);
+            }
+        }
+        
+        async function checkAIStatus() {
+            try {
+                const response = await fetch('/ai_status');
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('ai-status');
+                const statusText = document.getElementById('status-text');
+                
+                if (data.available) {
+                    statusDiv.style.background = '#d4edda';
+                    statusText.textContent = '✅ ' + data.provider_name + ' 已就绪';
+                } else {
+                    statusDiv.style.background = '#f8d7da';
+                    statusText.textContent = '❌ ' + data.message;
+                }
+            } catch (error) {
+                const statusDiv = document.getElementById('ai-status');
+                const statusText = document.getElementById('status-text');
+                statusDiv.style.background = '#f8d7da';
+                statusText.textContent = '❌ 无法连接到服务器';
+            }
+        }
+        
+        async function onProviderChange() {
+            const provider = document.getElementById('provider-select').value;
+            const configDiv = document.getElementById('provider-config');
+            
+            if (!provider) {
+                configDiv.style.display = 'none';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/ai_providers');
+                const providers = await response.json();
+                const providerInfo = providers.find(p => p.key === provider);
+                
+                if (providerInfo && providerInfo.config_fields) {
+                    let configHTML = '';
+                    providerInfo.config_fields.forEach(field => {
+                        const required = field.required ? '<span style="color: red;">*</span>' : '';
+                        configHTML += `
+                            <div style="margin-bottom: 8px;">
+                                <label style="display: block; margin-bottom: 4px;">${field.label}${required}</label>
+                                <input type="text" id="config-${field.name}" value="${field.default || ''}" 
+                                       placeholder="${field.label}" 
+                                       style="width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px;">
+                            </div>
+                        `;
+                    });
+                    configDiv.innerHTML = configHTML;
+                    configDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Failed to load provider config:', error);
+            }
+        }
+        
+        async function saveProviderConfig() {
+            const provider = document.getElementById('provider-select').value;
+            if (!provider) {
+                alert('请先选择AI服务');
+                return;
+            }
+            
+            const config = {};
+            document.querySelectorAll('[id^="config-"]').forEach(input => {
+                const key = input.id.replace('config-', '');
+                config[key] = input.value;
+            });
+            
+            try {
+                const response = await fetch('/ai_select_provider', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ provider, config })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert(data.message);
+                    checkAIStatus();
+                } else {
+                    alert('配置失败: ' + data.message);
+                }
+            } catch (error) {
+                alert('配置失败: ' + error.message);
+            }
+        }
+        
+        async function generateAiReport() {
+            const btn = document.getElementById('ai-report-btn');
+            const content = document.getElementById('ai-report-content');
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ 生成中...';
+            content.textContent = '正在生成AI分析报告，请稍候...';
+            
+            try {
+                const response = await fetch('/ai_report');
+                const data = await response.json();
+                
+                if (data.error) {
+                    content.textContent = '❌ 错误: ' + data.error;
+                } else {
+                    content.textContent = data.report || '未能生成报告';
+                }
+            } catch (error) {
+                content.textContent = '❌ 请求失败: ' + error.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🤖 生成AI分析报告';
+            }
+        }
+        
+        async function loadAiSuggestion() {
+            const content = document.getElementById('ai-suggestion-content');
+            
+            try {
+                const response = await fetch('/ai_suggestion');
+                const data = await response.json();
+                
+                if (data.error) {
+                    content.textContent = '⚠️ ' + data.error;
+                } else {
+                    content.textContent = data.suggestion || '暂无建议';
+                }
+            } catch (error) {
+                content.textContent = '⚠️ 无法获取建议';
+            }
+        }
+        
+        async function sendAiQuery() {
+            const input = document.getElementById('ai-query-input');
+            const responseDiv = document.getElementById('ai-query-response');
+            const query = input.value.trim();
+            
+            if (!query) {
+                responseDiv.textContent = '⚠️ 请输入问题';
+                return;
+            }
+            
+            responseDiv.textContent = '⏳ 思考中...';
+            
+            try {
+                const response = await fetch('/ai_query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    responseDiv.textContent = '❌ 错误: ' + data.error;
+                } else {
+                    responseDiv.textContent = '问: ' + query + '\n\n答: ' + data.answer;
+                }
+            } catch (error) {
+                responseDiv.textContent = '❌ 请求失败: ' + error.message;
+            }
+        }
+        
+        window.onload = function() {
+            initChart();
+            loadAIProviders();
+            checkAIStatus();
+            setInterval(loadAiSuggestion, 30000);
+        };
+    </script>
+</body>
+</html>

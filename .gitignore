@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+
+# Virtual environment
+venv/
+env/
+*.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Data files
+*.csv
+*.txt
+*.log
+
+# Model files (large files - download separately)
+*.pt
+*.pth
+
+# Video files
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# TensorFlow
+*.pb
+*.ckpt
+*.index
+
+# Output directories
+runs/
+outputs/
+results/
+test_results/
+shiping/
+uploads/
+
+# Datasets (large - use Git LFS or download separately)
+tupian/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flask
+instance/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build
+dist/
+build/
+*.egg-info/
